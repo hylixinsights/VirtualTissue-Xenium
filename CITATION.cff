@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below. Please also cite the 10x Genomics dataset you simulate and the Jev model (TypeSafe)."
+message: "If you use this software, please cite it as below. Please also cite the input dataset and the decision model used. Version 6.1.2 uses Laya."
 title: "VirtualTissue-Xenium: AI-agent-driven virtual tissue simulations from Xenium spatial transcriptomics"
 type: software
 authors:
   - family-names: Nakaya
     given-names: Helder
-version: 5.0.0
-date-released: 2026-11-10
+version: 6.1.2
+date-released: 2026-12-04
 license: MIT
 repository-code: "https://github.com/hylixinsights/VirtualTissue-Xenium"
 keywords:

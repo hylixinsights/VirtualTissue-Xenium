@@ -1,0 +1,58 @@
+name: Laya on Linux
+on:
+  push:
+    branches: [main]
+    paths: ['v6/**', '.github/workflows/laya.yml']
+  pull_request:
+    paths: ['v6/**', '.github/workflows/laya.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: v6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the CPU engine and Xenium input tools
+        run: |
+          python -m pip install 'torch==2.15.0' --index-url https://download.pytorch.org/whl/cpu
+          python -c 'import torch; print("torch==" + torch.__version__)' > "$RUNNER_TEMP/torch.txt"
+          python -m pip install -c "$RUNNER_TEMP/torch.txt" '.[laya,xenium,test]'
+          python -m pip check
+          vtx6 --version
+      - name: Stage the public multilingual checkpoint
+        run: |
+          hf download convaiinnovations/laya --revision 7b928d828b7b0e022f929d9bd2e44165aa270148 --include 'multilingual/*' --local-dir "$RUNNER_TEMP/model"
+          echo "LAYA_CHECKPOINT=$RUNNER_TEMP/model/multilingual" >> "$GITHUB_ENV"
+          echo "HF_HUB_OFFLINE=1" >> "$GITHUB_ENV"
+          echo "TRANSFORMERS_OFFLINE=1" >> "$GITHUB_ENV"
+      - name: Run the simulator tests with the real checkpoint
+        run: python -m pytest -q
+      - name: Run the installed console command offline
+        run: |
+          vtx6 prepare examples/synthetic_lung/cells.json examples/synthetic_lung/context.json "$RUNNER_TEMP/prepared.json"
+          vtx6 inspect "$RUNNER_TEMP/prepared.json" --decision-interval-hours 0.25
+          vtx6 run "$RUNNER_TEMP/prepared.json" "$RUNNER_TEMP/demo" --device cpu --horizon-hours 6 --seed 21
+          python - "$RUNNER_TEMP/demo" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          report = json.loads((root / "report.json").read_text())
+          assert report["completed"] and report["completed_steps"] == 24
+          assert report["model"]["device"] == "cpu"
+          assert report["usage"]["laya_cell_decisions"] > 0 and report["usage"]["http_attempts"] == 0
+          assert (root / "replay.html").is_file() and (root / "replay_frames").is_dir()
+          PY

@@ -1,0 +1,32 @@
+{
+  "schema_version": "3.0",
+  "ontology_version": "3.0",
+  "platform": "xenium",
+  "assay": "xenium",
+  "organism": "human",
+  "tissue": "lung",
+  "disease": "lung adenocarcinoma",
+  "tissue_profile": "lung_adenocarcinoma",
+  "sampling": {
+    "design": "subsampled",
+    "description": "Spatial region from the LUAD3 section. Clinical treatment history was unavailable.",
+    "missing_populations": ["cells beyond the chosen region"]
+  },
+  "perturbations": [],
+  "recognition": false,
+  "time_step_hours": 0.25,
+  "interaction_mode": "spatial",
+  "neighbor_radius_um": 30,
+  "max_neighbors": 20,
+  "geometry": {"interaction_distance": "boundary", "invalid_polygon_policy": "centroid_fallback"},
+  "scoring": {
+    "method": "tiered_panel_auc",
+    "depth_bins": 10,
+    "min_reference_cells": 30,
+    "min_overlap": 5,
+    "min_transcripts": 20,
+    "qc_fail_policy": "lineage_baseline",
+    "reference_scope": "sample",
+    "panel_max_multiplier": 2
+  }
+}

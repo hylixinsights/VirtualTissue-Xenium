@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "virtualtissue-xenium-v6"
+version = "6.1.2"
+description = "Local Laya cell decisions in exploratory lung adenocarcinoma tissue simulations"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = "MIT"
+authors = [{name = "Helder Nakaya"}]
+dependencies = []
+
+[project.optional-dependencies]
+laya = ["laya==0.4.14"]
+xenium = ["numpy>=1.26,<3", "pandas>=2.2,<3", "h5py>=3.11,<4", "pyarrow>=17,<24", "anndata>=0.11,<0.13", "scipy>=1.13,<2"]
+test = ["pytest>=8"]
+notebook = ["jupyterlab>=4,<5", "ipywidgets>=8,<9", "matplotlib>=3.8"]
+
+[project.urls]
+Repository = "https://github.com/hylixinsights/VirtualTissue-Xenium"
+Documentation = "https://github.com/hylixinsights/VirtualTissue-Xenium/blob/v6.1.2/v6/README.md"
+Issues = "https://github.com/hylixinsights/VirtualTissue-Xenium/issues"
+
+[project.scripts]
+vtx6 = "virtualtissue_xenium.v6.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/virtualtissue_xenium"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "analysis", "docs", "README.md", "LICENSE", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

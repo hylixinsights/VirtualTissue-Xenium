@@ -1,0 +1,243 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laya decisions</title>
+<style>
+:root{--paper:#fafaf7;--ink:#182824;--teal:#006650;--rule:#d2ddd7;--muted:#4c6259;--wash:#eaf4ed}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif;margin:0}
+main{max-width:1280px;margin:auto;padding:32px clamp(14px,4vw,55px) 65px}h1,h2,h3,p{margin:0}h1{font:normal clamp(36px,5vw,60px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:10px 0}h2{font:normal 27px/1.2 Georgia,serif;margin-bottom:10px}h3{font-size:16px;margin:18px 0 8px}
+header{border-top:3px solid var(--teal);padding-top:15px}header>small{color:var(--teal);font-weight:650}header p{max-width:87ch;color:var(--muted)}
+#example{margin:24px 0;background:var(--wash);padding:18px 22px;border-left:3px solid var(--teal)}#example strong{display:block;margin-bottom:4px}#example button{margin-top:10px}
+button,input,select{font:inherit;color:var(--ink)}button{cursor:pointer}#filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:15px 0}label{display:grid;gap:4px;color:var(--muted);font-size:13px;font-weight:600}
+input,select,button.command{border:1px solid #a8bbb0;background:#fff;border-radius:5px;padding:7px 10px;min-height:36px}input{width:180px}button.command{color:var(--teal);font-weight:600;font-size:14px}
+#counter{color:var(--muted);font-size:14px;margin:0 0 10px}.panels{display:grid;grid-template-columns:minmax(290px,.9fr) minmax(350px,1.2fr);gap:22px}.list{max-height:560px;overflow:auto;border-block:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule)}th{font-size:12px;font-weight:650;color:var(--muted);background:var(--paper)}
+.list th{position:sticky;top:0}.list button{color:var(--teal);background:transparent;border:0;text-align:left;text-decoration:underline;padding:3px 0}.list tbody tr{cursor:pointer}.list tbody tr:hover,.selected{background:var(--wash)}
+#detail{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:18px 21px;min-width:0;align-self:start}#meta,.small{font-size:14px;color:var(--muted)}#result{margin:12px 0;font-weight:650}details{margin:12px 0 0}summary{color:var(--teal);cursor:pointer;font-weight:600;font-size:14px}pre{background:var(--paper);padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:330px;overflow:auto;font:12px/1.5 ui-monospace,monospace}#source{margin-top:20px;border-top:1px solid var(--rule);padding-top:13px}
+#pages{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:7px}#pages[hidden]{display:none}button:disabled{opacity:.48;cursor:default}@media(max-width:790px){main{padding-top:14px}.panels{grid-template-columns:minmax(0,1fr);gap:14px}.list{max-height:265px}#detail{padding:14px}.list td,.list th{padding:5px}#example{margin:18px 0}}
+</style>
+<main><header><small id="run"></small><h1>Laya decisions</h1><p>At each step of <span id="dt"></span> minutes, the simulator draws an opportunity or rest for each eligible cell. When there is an opportunity, Laya assigns probabilities to acting or deferring. The simulator samples the answer from those probabilities. Mitosis happens when the scheduled cycle is complete and local conditions allow it.</p></header>
+<section id="example"><strong id="extitle"></strong><p id="story"></p><button class="command" id="follow" type="button"></button> <button class="command" id="initial" type="button" hidden></button></section>
+<h2>Explore the records</h2>
+<div id="filters"><label>Step<select id="step"></select></label><label>Cell identifier<input id="cell" type="search" autocomplete="off"></label><label>Recorded action<select id="action"></select></label><button class="command" type="button" id="reset">Show all</button></div>
+<p id="counter" aria-live="polite"></p>
+<div class="panels"><section><div class="list"><table aria-label="Records found"><thead><tr><th>Step</th><th>Cell</th><th>Recorded action</th></tr></thead><tbody id="rows"></tbody></table></div><nav aria-label="Pagination" id="pages"><button type="button" id="prev" class="command">Previous</button> <small id="position"></small> <button type="button" id="next" class="command">Next</button></nav></section>
+<article id="detail" aria-live="polite"></article></div>
+<p id="source" class="small">Local source · decisions.jsonl and frames.jsonl of the same simulation. <span id="coverage"></span> <span id="selection"></span> When the simulator draws rest before querying the model, that step of the cell stays out of the log. The probabilities shown describe the internal choices of the simulation.</p></main>
+<script type="application/json" id="dataset">__VTX_DATA__</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId('dataset').textContent);
+const rows = data.index.map(([step, cell, action], id) => ({id, step, cell, action}));
+const names = {
+  PROLIFERATE: 'Enter cycle', REST: 'Defer', MOVE: 'Move', SECRETE: 'Secrete', ACTIVATE: 'Activate',
+  APOPTOSIS: 'Apoptosis', CLEAR_CORPSE: 'Clear dead cell', EXHAUST: 'Become exhausted',
+  RECOVER: 'Recover from exhaustion', KILL: 'Attack target cell', MITOSIS: 'Complete mitosis',
+};
+const eventNames = {
+  division: 'Division', cycle_entry: 'Cycle entry', move: 'Movement', secrete: 'Secretion',
+  activate: 'Activation', apoptosis: 'Apoptosis', clear_corpse: 'Dead cell clearance',
+  deactivate: 'End of activation', exhaust: 'Exhaustion', recover: 'Recovery', kill: 'Death of the target cell',
+};
+const fmt = (n, places = 2) => n.toLocaleString('en-US', {maximumFractionDigits: places});
+const pct = n => fmt(n * 100, 3) + '%';
+const name = key => names[key] || key;
+function el(tag, caption, css) {
+  const node = document.createElement(tag);
+  if (caption !== undefined) node.textContent = caption;
+  if (css) node.className = css;
+  return node;
+}
+function addOption(select, value, caption) {
+  const node = el('option', caption);
+  node.value = value;
+  select.append(node);
+}
+function raw(root, title, value) {
+  const group = el('details');
+  group.append(el('summary', title), el('pre', JSON.stringify(value, null, 2)));
+  root.append(group);
+}
+
+const device = {mps: 'Apple GPU', cpu: 'CPU', cuda: 'CUDA GPU'}[data.device] || data.device;
+byId('run').textContent = [data.tissue, data.roi, fmt(data.initial) + ' initial cells',
+  'Seed ' + data.seed, fmt(data.horizon) + ' h', device].filter(Boolean).join(' · ');
+document.title = 'Laya decisions · ' + byId('run').textContent;
+byId('dt').textContent = fmt(60 * data.dt);
+byId('coverage').textContent = 'The log holds ' + fmt(data.queries) + ' queries and ' +
+  fmt(rows.length - data.queries) + ' scheduled mitoses. Of the completed divisions, ' +
+  fmt(data.laya_mitoses) + ' followed entries during the simulation and ' +
+  fmt(data.initial_mitoses) + ' came from cycles already under way in the initial frame.';
+if (data.candidate) byId('selection').textContent = 'Spatial selection ' + data.candidate + '.';
+addOption(byId('step'), '', 'All steps');
+data.times.slice(0, -1).forEach((hour, step) => addOption(byId('step'), step, step + ' · ' + fmt(hour) + ' h'));
+addOption(byId('action'), '', 'All actions');
+for (const action of [...new Set(rows.map(r => r.action))].sort((a,b) => name(a).localeCompare(name(b), 'en'))) {
+  addOption(byId('action'), action, name(action));
+}
+
+// The browser keeps up to four parts of details. Each click loads from the local folder next to the HTML.
+const cached = new Map();
+const pending = new Map();
+window.receiveDecisions = function(number, records) {
+  const waiting = pending.get(number);
+  if (!waiting) return;
+  cached.set(number, records);
+  if (cached.size > 4) cached.delete(cached.keys().next().value);
+  pending.delete(number);
+  waiting.resolve(records);
+};
+function loadPart(number) {
+  if (cached.has(number)) return Promise.resolve(cached.get(number));
+  if (pending.has(number)) return pending.get(number).promise;
+  const script = document.createElement('script');
+  let resolve, reject;
+  const promise = new Promise((ok, fail) => {resolve = ok; reject = fail});
+  pending.set(number, {promise, resolve});
+  script.src = encodeURIComponent(data.dir) + '/' + data.parts[number];
+  function finish() {
+    script.remove();
+    if (pending.delete(number)) reject(new Error('Check that the folder ' + data.dir + ' is next to this HTML.'));
+  }
+  script.onload = finish;
+  script.onerror = finish;
+  document.head.append(script);
+  return promise;
+}
+
+function drawDetail(record, matched) {
+  const root = byId('detail');
+  root.replaceChildren(el('h2', 'Cell ' + record.cell_id),
+    el('p', 'Step ' + record.step + ' · ' + fmt(record.time_hours) + ' to ' + fmt(data.times[record.step + 1]) +
+      ' h · ' + record.observation.cell_type + ' / ' + record.observation.lineage, 'small'));
+  if (record.laya) {
+    root.append(el('h3', 'Opportunity offered'), el('p', name(record.channel) + ' · ' +
+      pct(record.opportunity_probabilities[record.channel]) + ' chance that the simulator offers this process at this step.'),
+      el('h3', "Laya's answer"));
+    const table = el('table'), head = el('thead'), header = el('tr'), body = el('tbody');
+    ['Option', 'Probability', 'Draw'].forEach(c => header.append(el('th', c)));
+    head.append(header);
+    for (const [key, p] of Object.entries(record.laya.probabilities)) {
+      const row = el('tr');
+      row.append(el('td', name(key)), el('td', pct(p)), el('td', key === record.action ? 'Selected' : '—'));
+      body.append(row);
+    }
+    table.append(head, body);
+    root.append(table, el('p', 'Laya indicated ' + name(record.laya.choice) + ' as the most likely option.', 'small'));
+  } else {
+    root.append(el('h3', 'Scheduled mitosis'), el('p', 'The simulator applied the cycle completion rule at this step. A scheduled division needs no new query to Laya.'));
+  }
+  root.append(el('h3', 'Events of the cell at the close of the step'));
+  if (!matched.length) root.append(el('p', 'No event recorded for this cell in this frame.', 'small'));
+  for (const {event, h} of matched) {
+    let caption = (eventNames[event.kind] || event.kind) + ' at ' + fmt(h) + ' h.';
+    if (event.kind === 'cycle_entry') caption += ' Mitosis scheduled for ' + fmt(event.scheduled_hours, 3) + ' h.';
+    if (event.kind === 'division') {
+      caption += ' Parent cell ' + event.cell_id + ' · daughter ' + event.daughter + '.';
+      caption += event.cycle_entry_hours === null ? ' The cycle was already under way at the start of the simulation.' :
+        ' The cycle started at ' + fmt(event.cycle_entry_hours) + ' h.';
+    }
+    root.append(el('p', caption));
+  }
+  if (matched.length) raw(root, 'Original replay events', matched.map(x => x.event));
+  if (record.laya && record.laya.model_input) raw(root, 'Exact input sent to Laya', record.laya.model_input);
+  raw(root, 'Full decision record', record);
+}
+
+const pageSize = 60;
+let page = 0;
+let filtered = [];
+let active;
+async function select(row) {
+  active = row;
+  const root = byId('detail');
+  root.replaceChildren(el('p', row ? 'Loading the record…' : 'No record matches the filters.'));
+  if (!row) return;
+  try {
+    const part = await loadPart(Math.floor(row.id / data.chunk_size));
+    if (active === row) drawDetail(...part[row.id % data.chunk_size]);
+  } catch (err) {
+    if (active === row) root.replaceChildren(el('p', String(err.message)));
+  }
+}
+function drawPage(preferred) {
+  const start = page * pageSize, visible = filtered.slice(start, start + pageSize);
+  const chosen = visible.includes(preferred) ? preferred : visible[0];
+  const body = byId('rows');
+  body.replaceChildren();
+  for (const row of visible) {
+    const tr = el('tr'), td = el('td'), button = el('button', row.cell);
+    if (row === chosen) tr.className = 'selected';
+    button.type = 'button';
+    button.setAttribute('aria-label', 'View cell ' + row.cell + ' at step ' + row.step);
+    td.append(button);
+    tr.append(el('td', row.step), td, el('td', name(row.action)));
+    tr.addEventListener('click', () => {
+      body.querySelector('.selected')?.classList.remove('selected');
+      tr.classList.add('selected');
+      select(row);
+    });
+    body.append(tr);
+  }
+  byId('pages').hidden = filtered.length <= pageSize;
+  byId('position').textContent = (start + 1) + '–' + (start + visible.length) + ' of ' + fmt(filtered.length);
+  byId('prev').disabled = page === 0;
+  byId('next').disabled = start + visible.length >= filtered.length;
+  body.closest('.list').scrollTop = 0;
+  select(chosen);
+}
+function update(preferred) {
+  const cell = byId('cell').value.trim().toLowerCase(), step = byId('step').value, action = byId('action').value;
+  filtered = rows.filter(r => (!cell || r.cell.toLowerCase().includes(cell)) &&
+    (step === '' || r.step === Number(step)) && (!action || r.action === action));
+  page = Math.max(0, Math.floor(filtered.indexOf(preferred) / pageSize));
+  const timings = filtered.reduce((n, r) => n + (r.action === 'MITOSIS'), 0);
+  byId('counter').textContent = fmt(filtered.length) + ' of ' + fmt(rows.length) + ' records · ' +
+    fmt(filtered.length - timings) + ' Laya queries · ' + fmt(timings) + ' scheduled mitoses';
+  drawPage(preferred);
+}
+function reset() {
+  byId('step').value = '';
+  byId('cell').value = '';
+  byId('action').value = '';
+}
+function follow(row) {
+  reset();
+  if (row) byId('cell').value = row.cell;
+  update(row);
+}
+function showExample() {
+  const sample = data.example;
+  if (!sample) {byId('example').hidden = true; update(); return}
+  const row = rows[sample.index], {entry, division, initial_division: fromStart} = sample;
+  let title = 'First decision of cell ' + row.cell, story = 'See the opportunity offered, the answer and the events of the step.';
+  if (entry) {
+    title = (division ? 'From cycle to division of cell ' : 'Cycle entry of cell ') + row.cell;
+    story = 'At ' + fmt(data.times[row.step]) + ' h, Laya assigned ' + pct(sample.probability) +
+      ' to cycle entry. The draw accepted the entry, recorded at ' + fmt(entry.h) + ' h. ';
+    story += division ? 'The division happened at ' + fmt(division.h) + ' h, and the daughter received the identifier ' + division.event.daughter + '.' :
+      'Mitosis was scheduled for ' + fmt(entry.event.scheduled_hours, 3) + ' h. The replay covers ' + fmt(data.horizon) + ' h.';
+  } else if (division) {
+    title = 'Division of cell ' + row.cell;
+    story = 'The cell was already cycling in the initial frame. The division happened at ' + fmt(division.h) + ' h, producing daughter ' + division.event.daughter + '.';
+  }
+  byId('extitle').textContent = title;
+  byId('story').textContent = story;
+  byId('follow').textContent = 'View the steps of cell ' + row.cell;
+  byId('follow').onclick = () => follow(row);
+  byId('cell').placeholder = 'E.g. ' + row.cell;
+  if (fromStart) {
+    const button = byId('initial');
+    button.hidden = false;
+    button.textContent = 'View mitosis of an initial cycle · ' + fromStart.event.cell_id;
+    button.onclick = () => follow(rows.find(r => r.step === fromStart.frame - 1 && r.cell === fromStart.event.cell_id));
+  }
+  follow(row);
+}
+byId('prev').onclick = () => {page--; drawPage()};
+byId('next').onclick = () => {page++; drawPage()};
+byId('reset').onclick = () => {reset(); update()};
+byId('step').onchange = () => update();
+byId('cell').oninput = () => update();
+byId('action').onchange = () => update();
+showExample();
+</script></html>

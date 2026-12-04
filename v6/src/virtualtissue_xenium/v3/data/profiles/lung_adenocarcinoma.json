@@ -1,0 +1,8 @@
+{
+  "version": "v6-lung-adenocarcinoma-1",
+  "name": "lung_adenocarcinoma",
+  "organism": "human",
+  "expected_lineages": ["malignant", "epithelial", "T_CD8", "T_CD4", "T_reg", "NK", "B", "plasma", "myeloid", "dendritic", "mast", "neutrophil", "fibroblast", "endothelial", "pericyte", "unknown"],
+  "hazard_overrides": {},
+  "review_status": "Pilot profile. Event hazards are inherited modelling assumptions. Treatment history requires source documentation."
+}

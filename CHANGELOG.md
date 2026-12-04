@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.1.2 — 2026-12-04
+
+- Publish the reviewed lung adenocarcinoma engine with local Laya 0.4.14 under `v6/`. See the [quickstart, notebook and server instructions](v6/README.md).
+- Record the actual Laya and PyTorch runtime and stop on an unexpected device fallback. Strengthen the cell-cycle, time-step, sample-label and control-comparison checks.
+- Ship a 12-cell synthetic example, an own-data workflow and a downloadable Python distribution. The root package continues to provide the v5 Jev workflow.
+
 ## 5.0.0 — 2026-11-10
 
 Simulation mechanisms, kinetic and beta tables, gates, replay and rendering are unchanged from 4.0.0. Existing contexts without an evidence policy or the new optional sample-context fields produce byte-identical frames, expanded decisions, `config.json`, fingerprints and Jev requests; `tests/test_v5_v4_equivalence.py` checks this against the pinned immutable v4 commit under the same interpreter and platform.

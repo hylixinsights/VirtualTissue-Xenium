@@ -1,0 +1,7 @@
+{
+  "duration_hours": [18, 36],
+  "refractory_hours": [2, 6],
+  "initial_cycling_cell_types": {"Tumor_proliferating": 1.0},
+  "source": "Exploratory intervals and starting phases. No temporal measurements were available for LUAD3.",
+  "by_lineage": {}
+}

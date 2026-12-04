@@ -1,0 +1,32 @@
+{
+  "schema_version": "3.0",
+  "ontology_version": "3.0",
+  "platform": "xenium",
+  "assay": "xenium",
+  "organism": "human",
+  "tissue": "lung",
+  "disease": "lung adenocarcinoma",
+  "tissue_profile": "lung_adenocarcinoma",
+  "sampling": {
+    "design": "subsampled",
+    "description": "Invented counts, cell labels and centroid coordinates on a 2-by-6 grid for an installation test.",
+    "missing_populations": [
+      "cell types outside the two invented lineages"
+    ]
+  },
+  "perturbations": [],
+  "recognition": false,
+  "interaction_mode": "spatial",
+  "time_step_hours": 0.25,
+  "neighbor_radius_um": 30,
+  "max_neighbors": 20,
+  "scoring": {
+    "method": "tiered_panel_auc",
+    "depth_bins": 1,
+    "min_reference_cells": 5,
+    "min_overlap": 5,
+    "min_transcripts": 20,
+    "qc_fail_policy": "lineage_baseline",
+    "reference_scope": "sample"
+  }
+}

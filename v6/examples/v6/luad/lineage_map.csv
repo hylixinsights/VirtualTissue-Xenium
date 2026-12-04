@@ -1,0 +1,11 @@
+cell_type,lineage
+B_cell,B
+CAF,fibroblast
+Endothelial,endothelial
+Fibroblast,fibroblast
+Macrophage_SPP1,myeloid
+Plasma_cell,plasma
+T_CD4,T_CD4
+T_CD8_cytotoxic,T_CD8
+Tumor,malignant
+Tumor_proliferating,malignant

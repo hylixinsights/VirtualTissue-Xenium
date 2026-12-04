@@ -1,10 +1,14 @@
-# VirtualTissue-Xenium v5
+# VirtualTissue-Xenium
 
-A research simulator using supplied expression, existing cell labels and segmentation polygons. **5.0.0** is the current primary software release. The simulation mechanisms, kinetic assumptions, cell rendering and dark replay are those of v4, unchanged. V5 improves which measured evidence reaches the per-cell rulebook, what the Jev model is told about that evidence, and how the quality of its decisions is measured. See [what v5 adds](#what-v5-adds). See the [v4 release notes](docs/v4/RELEASE_NOTES.md).
+**Run VirtualTissue-Xenium 6.1.2 with local Laya.** Use the 12-cell synthetic lung example to check an installation on a laptop, a Linux CPU server or a CUDA server. The guide also covers Apple Silicon, Jupyter and your own Xenium regions. [Install and run v6](v6/README.md) · [Download v6.1.2](https://github.com/hylixinsights/VirtualTissue-Xenium/releases/tag/v6.1.2)
+
+## Earlier Jev workflow (v5)
+
+A research simulator using supplied expression, existing cell labels and segmentation polygons. The repository-root package provides **5.0.0** for the Jev workflow. The simulation mechanisms, kinetic assumptions, cell rendering and dark replay are those of v4, unchanged. V5 improves which measured evidence reaches the per-cell rulebook, what the Jev model is told about that evidence, and how the quality of its decisions is measured. See [what v5 adds](#what-v5-adds). See the [v4 release notes](docs/v4/RELEASE_NOTES.md).
 
 **Scientific status:** default kinetic rates are **DRAFT assumptions, not calibrated biological rates**. Verified citations provide context, not validation of the numerical values. Passing software tests does not validate biological predictions. See [rate review](docs/v3/RATE_REVIEW.md) and [limitations](LIMITATIONS.md).
 
-## Start here
+## Start here for v5
 
 On a Mac, install Python **3.12 or 3.13**, Node.js **22 or later**, and Git. Clone the repository in Terminal, then run the test:
 
